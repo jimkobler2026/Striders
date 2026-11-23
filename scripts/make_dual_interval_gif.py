@@ -44,6 +44,25 @@ def natural_key(path: Path):
     return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", path.name)]
 
 
+def is_near_black(im: Image.Image, mean_thresh: float = 5.0) -> bool:
+    """True if a downscaled RGB mean is below mean_thresh (blank/black frame)."""
+    small = im.convert("RGB").resize((32, 32), Image.Resampling.BOX)
+    pixels = list(small.getdata())
+    mean = sum(sum(p) for p in pixels) / (len(pixels) * 3.0)
+    return mean < mean_thresh
+
+
+def drop_trailing_blank_frames(frames: list[Image.Image]) -> list[Image.Image]:
+    """Remove solid-black frames Fiji sometimes appends at the end of a stack GIF."""
+    end = len(frames)
+    while end > 1 and is_near_black(frames[end - 1]):
+        end -= 1
+    dropped = len(frames) - end
+    if dropped:
+        print(f"Dropped {dropped} trailing blank frame(s)")
+    return frames[:end]
+
+
 def load_frames(source: Path) -> list[Image.Image]:
     if source.is_dir():
         files = sorted(
@@ -55,7 +74,7 @@ def load_frames(source: Path) -> list[Image.Image]:
         frames = [Image.open(p).convert("RGB") for p in files]
         for im in frames:
             im.load()
-        return frames
+        return drop_trailing_blank_frames(frames)
 
     if not source.is_file():
         raise SystemExit(f"Input not found: {source}")
@@ -63,7 +82,7 @@ def load_frames(source: Path) -> list[Image.Image]:
     suffix = source.suffix.lower()
     if suffix in {".tif", ".tiff", ".gif"}:
         im = Image.open(source)
-        frames: list[Image.Image] = []
+        frames = []
         index = 0
         while True:
             try:
@@ -74,7 +93,7 @@ def load_frames(source: Path) -> list[Image.Image]:
             index += 1
         if not frames:
             raise SystemExit(f"No frames readable in: {source}")
-        return frames
+        return drop_trailing_blank_frames(frames)
 
     if suffix in IMAGE_EXTS:
         return [Image.open(source).convert("RGB")]
@@ -172,6 +191,11 @@ def main() -> int:
         default=1200,
         help="Output width in pixels; height is 2/3 of width for 3:2 (default 1200 → 1200×800)",
     )
+    parser.add_argument(
+        "--keep-size",
+        action="store_true",
+        help="Keep native frame size (skip 3:2 crop/scale). Use for square or already-final stacks.",
+    )
     parser.add_argument("--fast-delay", type=float, default=0.1, help="Fast GIF delay seconds (default 0.1)")
     parser.add_argument("--slow-delay", type=float, default=1.0, help="Slow GIF delay seconds (default 1.0)")
     parser.add_argument(
@@ -192,10 +216,29 @@ def main() -> int:
     if args.fast_repeats < 1:
         raise SystemExit("--fast-repeats must be >= 1")
 
-    out_w, out_h = output_size(args.width)
     source = args.input.expanduser().resolve()
     gifsicle = find_gifsicle()
     out_dir = source if source.is_dir() else source.parent
+
+    print(f"Input:   {source}")
+    print(f"Out dir: {out_dir}")
+
+    frames = load_frames(source)
+    print(f"Frames:  {len(frames)}  ({frames[0].width}x{frames[0].height})")
+    if args.keep_size:
+        fitted = frames
+        out_w, out_h = frames[0].size
+        size_note = "native"
+    else:
+        out_w, out_h = output_size(args.width)
+        fitted = [fit_frame_3x2(im, out_w, out_h) for im in frames]
+        size_note = "3:2"
+    print(
+        f"Frame:   {out_w}x{out_h} ({size_note})  fast={args.fast_delay:g}s ×{args.fast_repeats}  "
+        f"slow={args.slow_delay:g}s ×1  lossy={args.lossy}"
+    )
+    print(f"Fitted:  {fitted[0].width}x{fitted[0].height}")
+
     outputs = build_outputs(
         source,
         out_dir,
@@ -207,27 +250,17 @@ def main() -> int:
         args.fast_repeats,
     )
 
-    print(f"Input:   {source}")
-    print(f"Out dir: {out_dir}")
-    print(
-        f"Frame:   {out_w}x{out_h} (3:2)  fast={args.fast_delay:g}s ×{args.fast_repeats}  "
-        f"slow={args.slow_delay:g}s ×1  lossy={args.lossy}"
-    )
-
-    frames = load_frames(source)
-    print(f"Frames:  {len(frames)}  ({frames[0].width}x{frames[0].height})")
-    fitted = [fit_frame_3x2(im, out_w, out_h) for im in frames]
-    print(f"Fitted:  {fitted[0].width}x{fitted[0].height}")
-
     fast_cs = delay_cs(args.fast_delay)
     slow_cs = delay_cs(args.slow_delay)
 
     with tempfile.TemporaryDirectory(prefix="dual_gif_") as tmp:
         tmp_path = Path(tmp)
         frame_paths: list[Path] = []
+        # gifsicle accepts GIF only — quantize each frame with Pillow first.
         for i, im in enumerate(fitted):
-            path = tmp_path / f"frame_{i:04d}.png"
-            im.save(path, format="PNG")
+            path = tmp_path / f"frame_{i:04d}.gif"
+            pal = im.quantize(colors=args.colors, method=Image.Quantize.MEDIANCUT)
+            pal.save(path, format="GIF")
             frame_paths.append(path)
 
         fast_tmp = tmp_path / "fast.gif"
