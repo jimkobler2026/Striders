@@ -1,7 +1,7 @@
 # Striders media catalog — handoff
 
-**Date:** 2026-11-18  
-**For:** Fresh agent — sequence→GIF workflow documented; catalog sequence queue still open below  
+**Date:** 2026-11-23  
+**For:** Fresh agent — GIF batch for purgatory_striders_11022026 in progress; catalog sequence queue S1–S6 still open  
 **Repo:** `/Users/jim/Development/projects/Striders` (branch `main`)  
 **Day-to-day user guide:** `README.md` (includes “Sequence tagging and bulk import”)  
 **Sequence → dual-speed GIF:** `GIF_WORKFLOW.md`  
@@ -10,6 +10,21 @@
 ---
 
 ## Current state (read first)
+
+### GIF production (2026-11-18)
+
+- **Script on `main`:** `scripts/make_dual_interval_gif.py` — quantized GIF temps for gifsicle; **`--keep-size`** skips 3:2/1200×800; drops trailing near-black Fiji frames.
+- **Sequence list (Continuous + SequenceNumber):**  
+  `~/Pictures/environmental caustics/purgatory_striders_11022026/strider photos 11022026/culled 100MSDCF/sequences_continuous.csv`  
+  (89 sequences ≥4 frames; Start/End = last 7 of stem, e.g. `DSC7919`).  
+  Companion `.txt` may be missing; CSV is enough.
+- **Middle-frame contact sheet:**  
+  `…/gif sequences/sequence middle frames/` — 89 JPGs named `SequenceID_DSCxxxx.JPG`.
+- **Finished dual-speed GIFs (media, not in git):** under  
+  `…/gif sequences/finished gifs/`  
+  including `7932-7956` (1200×800 from JPG stack), `8223-8229`, nested `9226-9247`, `8952-8967`, `8578-8589`, `8599-8617`, `8410-8438` (rebuilt after dropping source black trailer). Use `--keep-size` when source is already final (square/native).
+- **Fiji 1.54 note:** double-click rectangle → Roi Defaults only; for 3:2 use **Edit → Selection → Specify…** (Alt while resizing keeps aspect).
+- **Next GIF work:** continue from the continuous list / middle-frame folder; user drops Fiji-aligned stacks into `finished gifs/<range>/` then run the script.
 
 ### Canonical catalog files
 
@@ -35,8 +50,8 @@ Working catalog: `catalog/main catalog/Strider_Media_Catalog.xlsm`. Duplicate th
 - **Click-pick after empty Entry stub:** If Option clicks stop filling Entry after a batch, paste `EntrySheet_SelectionChange.txt` / `VideoEntrySheet_SelectionChange.txt` into the sheet modules, or run **`FixEnableEvents`**. Empty stubs break click-pick even when EnableEvents is True.
 - **Sharing docs (2026-11-15):** README “Sharing with another person”; plain-language **`SETUP_FOR_FRIENDS.txt`**. Share blank + macros/scripts, not personal working catalog / `.env`.
 - **T write speed (2026-11-16):** `CopyTagsToSelectedPhotos` batches Keyword writes via `writeCatalogTagsBatch` (chunks of 25) instead of one `AppleScriptTask` per file; exiftool path resolved once per chunk.
-- **Dual-interval GIF script (2026-11-17):** `scripts/make_dual_interval_gif.py` — stack/GIF/folder → fixed **3:2** **1200×800**, `.1s` + `1s`, concat **fast×3 then slow×1**, loop, `--colors 256 --lossy=40 -O3`. Needs `gifsicle` + Pillow.
-- **GIF workflow doc (2026-11-18):** canonical steps in **`GIF_WORKFLOW.md`** (find sequences → Preview cull → crop/scale → Fiji align → script/gifsicle). **No PIP/inserts.** Fiji does **not** resize to 1200×800 — the script does.
+- **Dual-interval GIF script (2026-11-17 / hardened 2026-11-18):** `scripts/make_dual_interval_gif.py` — default **3:2** **1200×800**, or **`--keep-size`**; `.1s` + `1s`, **fast×3 then slow×1**, `--colors 256 --lossy=40 -O3`; Pillow→GIF temps; drop trailing black frames. Needs `gifsicle` + Pillow.
+- **GIF workflow doc (2026-11-18):** canonical steps in **`GIF_WORKFLOW.md`** (find sequences → Preview cull → crop/scale → Fiji align → script/gifsicle). **No PIP/inserts.** Fiji does **not** resize to 1200×800 — the script does (unless `--keep-size`).
 
 ### Fiji / GIF test paths (media under Pictures, not in git)
 
@@ -150,6 +165,8 @@ User priority after 2026-11-13 caption/raw/pixel work: **improve how sequences a
 | T batched Keyword writes | 2026-11-16 | Done | writeCatalogTagsBatch + VBA chunks of 25; re-install helpers + re-import BAS |
 | Dual-interval GIF script | 2026-11-17 | Done | make_dual_interval_gif.py; 3:2; fast×3 + slow×1 |
 | GIF_WORKFLOW.md | 2026-11-18 | Done | Canonical sequence→GIF steps; PIP dropped; no Fiji 1200 resize |
+| GIF --keep-size + blank drop + gifsicle GIF temps | 2026-11-18 | Done | Pushed `851206b`; batch GIFs under finished gifs/ |
+| Continuous sequence list + middle frames | 2026-11-18 | Done | sequences_continuous.csv (89); sequence middle frames/ |
 | Sequence handling queue | 2026-11-13 | Next | S1–S6 above — start with user punch-list |
 
 ---
