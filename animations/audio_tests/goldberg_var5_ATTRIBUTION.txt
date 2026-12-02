@@ -1,0 +1,14 @@
+Goldberg Variations, BWV 988 — Variatio 5
+Composer: J. S. Bach (public domain)
+
+Score/MIDI source: Mutopia Project 1406, typeset by Hajo Dezelski
+from Bach-Gesellschaft Ausgabe 1853, CC BY-SA 3.0
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1406
+
+Performance used here:
+  goldberg_var5_150bpm.wav — synthesized from Mutopia MIDI,
+  both repeats expanded (A A B B), tempo set to 150 bpm (~78 s).
+
+Also downloaded for reference (not tempo-matched):
+  goldberg_var5_lehman_orig.mp3 — Archive.org Grossman/Blanchet/Lehman
+  rendering (~121 s).
