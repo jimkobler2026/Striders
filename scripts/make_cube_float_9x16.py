@@ -8,10 +8,11 @@ blend in HSL (shortest-path hue mix, averaged S/L) so overlaps become a third hu
 instead of white; edges are fixed grey and never blend.
 
 Motion theme — selected formations from formation_targets_16.json, one every
-FLOAT_CYCLE seconds (default 4 bars @ bpm): scatter → beat-stepped swoop
-approach → solid hold → release. Complementary cube pairs (0↔1, 2↔3) move as
-L/R mirrors (or 180° mates): swoops + spins stay symmetric, not shortest-path.
-Soundtrack RMS/onset drives wander energy; formations hold still.
+FLOAT_CYCLE seconds (default 4 bars @ bpm): scatter → swoop approach → solid
+hold → release. Default approach is beat-stepped; FLOAT_SMOOTH=1 uses one
+continuous eased swoop with livelier arcs/spin (sync accents modulate energy,
+not position stairs). Complementary pairs (0↔1, 2↔3) move as L/R mirrors
+(or 180° mates). Soundtrack RMS/onset drives wander energy; holds stay still.
 
 Usage:  python3 scripts/make_cube_float_9x16.py [--test] [out_dir [name]]
 """
@@ -34,7 +35,8 @@ from PIL import Image, ImageDraw  # noqa: E402
 import make_cube as mc  # noqa: E402
 import make_cube_dance_9x16 as b  # noqa: E402
 
-W, H, FPS = b.W, b.H, b.FPS
+W, H = b.W, b.H
+FPS = int(os.environ.get("FLOAT_FPS", str(b.FPS)))
 # Goldberg Var.5 sync defaults: 150 bpm, 3/4 → bar=1.2s; 4 bars/form × 16 = 76.8s
 BPM = float(os.environ.get("FLOAT_BPM", "150"))
 BEAT_SEC = 60.0 / BPM
@@ -72,15 +74,18 @@ T_SCATTER = min(0.85 - T_HOLD, max(0.05, SCATTER_SEC / CYCLE))
 _rest = max(0.05, 1.0 - T_HOLD - T_SCATTER)
 T_APPROACH, T_RELEASE = _rest * 0.85, _rest * 0.15
 
+# FLOAT_SMOOTH=1: continuous eased swoops + livelier kinetics (same bar grid).
+SMOOTH = os.environ.get("FLOAT_SMOOTH", "0") == "1"
+
 # Physics knobs
 WALL_DAMP = 0.92
-CRUISE = 70.0
+CRUISE = 70.0 * (1.28 if SMOOTH else 1.0)
 DAMP = 0.35
-SPIN_BASE = 1.0 / 42.0
-SPIN_PER_SPEED = 1.0 / 1000.0
+SPIN_BASE = (1.0 / 42.0) * (1.35 if SMOOTH else 1.0)
+SPIN_PER_SPEED = (1.0 / 1000.0) * (1.25 if SMOOTH else 1.0)
 APPROACH_K = 180.0                                      # pull toward formation slots
 HOLD_K = 320.0                                          # hard snap so symmetry reads
-SCATTER_NOISE = 28.0
+SCATTER_NOISE = 28.0 * (1.35 if SMOOTH else 1.0)
 REPULSE_R = 0.75 * DIAM
 REPULSE_K = 260.0
 HOLD_REV = 0.0                                          # shared lattice-aligned pose in holds
@@ -157,6 +162,12 @@ def _cycle_phase(t):
 def _smooth(u):
     u = max(0.0, min(1.0, u))
     return u * u * (3 - 2 * u)
+
+
+def _smootherstep(u):
+    """Ken Perlin smootherstep — continuous ease-in-out for approach progress."""
+    u = max(0.0, min(1.0, u))
+    return u * u * u * (u * (u * 6.0 - 15.0) + 10.0)
 
 
 def _load_audio_mono(path):
@@ -381,30 +392,45 @@ def _integrate():
 
         scale = 1.0
         if stage in ("scatter", "release"):
-            scale = 1.0 + 0.04 * pulse * drive + 0.025 * onset
+            scale_amp = 0.055 if SMOOTH else 0.04
+            onset_amp = 0.035 if SMOOTH else 0.025
+            scale = 1.0 + scale_amp * pulse * drive + onset_amp * onset
 
         if stage == "approach":
-            n_steps = max(3, int(round((T_APPROACH * CYCLE) / BEAT_SEC)))
-            step_f = min(float(n_steps), su * n_steps)
-            if step_f >= n_steps - 1e-9:
-                w = 1.0
+            if SMOOTH:
+                # Continuous eased progress — sync lands on hold; no beat stairs.
+                w = _smootherstep(su)
+                bulge = (
+                    (1.55 + 0.55 * math.sin(cyc * 1.7))
+                    * (0.90 + 0.40 * drive)
+                    * (1.0 + 0.14 * pulse)
+                )
+                flourish = 0.85 * math.sin(math.pi * w) * (1.0 - w) * (1.0 + 0.30 * drive)
+                pulse_spin = 0.14 * pulse
             else:
-                i0 = int(math.floor(step_f))
-                frac = step_f - i0
-                w_lo = i0 / n_steps
-                w_hi = (i0 + 1) / n_steps
-                ease = _smooth(min(1.0, frac / 0.62))
-                w = w_lo + (w_hi - w_lo) * ease
-            bulge = (1.15 + 0.40 * math.sin(cyc * 1.7)) * (0.85 + 0.3 * drive)
+                n_steps = max(3, int(round((T_APPROACH * CYCLE) / BEAT_SEC)))
+                step_f = min(float(n_steps), su * n_steps)
+                if step_f >= n_steps - 1e-9:
+                    w = 1.0
+                else:
+                    i0 = int(math.floor(step_f))
+                    frac = step_f - i0
+                    w_lo = i0 / n_steps
+                    w_hi = (i0 + 1) / n_steps
+                    ease = _smooth(min(1.0, frac / 0.62))
+                    w = w_lo + (w_hi - w_lo) * ease
+                bulge = (1.15 + 0.40 * math.sin(cyc * 1.7)) * (0.85 + 0.3 * drive)
+                flourish = 0.50 * math.sin(math.pi * w) * (1.0 - w)
+                pulse_spin = 0.08 * pulse
             for a in PRIMARIES:
                 pos[a] = _swoop(gather_pos[a], targets[a], w, bulge)
                 # Spin flourish mid-swoop (arcs away from a plain lerp), settles to HOLD_REV.
-                flourish = 0.50 * math.sin(math.pi * w) * (1.0 - w)
+                # Beat/8th pulse modulates spin energy only — never position stairs.
                 rev[a] = (
                     gather_rev[a] * (1.0 - w)
                     + HOLD_REV * w
                     + sign[a] * flourish
-                    + sign[a] * (1.0 - w) * 0.08 * pulse
+                    + sign[a] * (1.0 - w) * pulse_spin
                 )
             _enforce_symmetry(pos, vel, rev, sign, mode)
             vel[:] = 0.0
@@ -418,19 +444,25 @@ def _integrate():
             # Wander only primaries; partners are enforced mirrors.
             acc = np.zeros_like(pos)
             cen = slots.mean(axis=0)
+            wander = 1.25 if SMOOTH else 1.0
             for a in PRIMARIES:
                 if stage == "scatter":
                     acc[a] += (SCATTER_NOISE * drive) * (pos[a] - cen) / (0.6 * DIAM)
                     # deterministic mirrored "noise" (no asymmetric RNG)
                     phase = 0.7 * a + t * (1.3 + 0.4 * drive)
-                    acc[a] += (10.0 + 16.0 * drive) * np.array([math.cos(phase), math.sin(1.3 * phase)])
-                    acc[a] += (pos[a] - cen) * (0.15 * beat * drive)
+                    acc[a] += wander * (10.0 + 16.0 * drive) * np.array(
+                        [math.cos(phase), math.sin(1.3 * phase)])
+                    beat_push = 0.22 if SMOOTH else 0.15
+                    acc[a] += (pos[a] - cen) * (beat_push * beat * drive)
                 else:  # release
                     ww = 1.0 - _smooth(su)
                     acc[a] += APPROACH_K * 0.35 * ww * (targets[a] - pos[a]) / 200.0
                     phase = 1.1 * a + t * (1.6 + 0.5 * drive)
-                    acc[a] += (14.0 + 18.0 * drive) * np.array([math.cos(phase), math.sin(1.1 * phase)])
-                    acc[a] += onset * 36.0 * np.array([math.cos(phase + 1.0), math.sin(phase)])
+                    acc[a] += wander * (14.0 + 18.0 * drive) * np.array(
+                        [math.cos(phase), math.sin(1.1 * phase)])
+                    onset_kick = 48.0 if SMOOTH else 36.0
+                    acc[a] += onset * onset_kick * np.array(
+                        [math.cos(phase + 1.0), math.sin(phase)])
 
             # soft separation between primaries (partners follow)
             d = pos[0] - pos[2]
@@ -440,15 +472,20 @@ def _integrate():
                 acc[0] += push * d / dist
                 acc[2] -= push * d / dist
 
+            speed_cap = 220.0 if SMOOTH else 180.0
+            pulse_kick = 0.06 if SMOOTH else 0.04
+            spin_pulse = 0.16 if SMOOTH else 0.11
+            onset_spin = 0.022 if SMOOTH else 0.015
             for a in PRIMARIES:
                 vel[a] += acc[a] * DT
                 speed = float(np.linalg.norm(vel[a])) + 1e-6
-                cruise = {"scatter": CRUISE * (0.75 + 0.6 * drive), "release": 80.0 * (0.8 + 0.5 * drive)}[stage]
+                rel_cruise = (100.0 if SMOOTH else 80.0) * (0.8 + 0.5 * drive)
+                cruise = {"scatter": CRUISE * (0.75 + 0.6 * drive), "release": rel_cruise}[stage]
                 vel[a] *= (1.0 - DAMP * DT) + (DAMP * DT) * (cruise / speed)
                 speed = float(np.linalg.norm(vel[a]))
-                if speed > 180:
-                    vel[a] *= 180.0 / speed
-                vel[a] *= 1.0 + 0.04 * pulse * drive
+                if speed > speed_cap:
+                    vel[a] *= speed_cap / speed
+                vel[a] *= 1.0 + pulse_kick * pulse * drive
                 pos[a] += vel[a] * DT
                 if pos[a, 0] < MARGIN_X:
                     pos[a, 0] = MARGIN_X; vel[a, 0] = abs(vel[a, 0]) * WALL_DAMP; sign[a] *= -1
@@ -459,8 +496,10 @@ def _integrate():
                 elif pos[a, 1] > H - MARGIN_Y:
                     pos[a, 1] = H - MARGIN_Y; vel[a, 1] = -abs(vel[a, 1]) * WALL_DAMP; sign[a] *= -1
                 speed = float(np.linalg.norm(vel[a]))
-                rev[a] += sign[a] * (SPIN_BASE * (0.7 + 1.5 * drive) + SPIN_PER_SPEED * speed + 0.11 * pulse) * DT
-                rev[a] += sign[a] * 0.015 * onset
+                rev[a] += sign[a] * (
+                    SPIN_BASE * (0.7 + 1.5 * drive) + SPIN_PER_SPEED * speed + spin_pulse * pulse
+                ) * DT
+                rev[a] += sign[a] * onset_spin * onset
 
             _enforce_symmetry(pos, vel, rev, sign, mode)
 
@@ -476,7 +515,11 @@ def _integrate():
     return traj
 
 
-print("integrating symmetric swoop formation cycles…", flush=True)
+print(
+    f"integrating symmetric swoop formation cycles"
+    f"{' (FLOAT_SMOOTH continuous + lively)' if SMOOTH else ' (beat-stepped)'}…",
+    flush=True,
+)
 TRAJ = _integrate()
 
 
@@ -570,7 +613,8 @@ def main():
           f"forms {FORM_IDS} = {FORM_NAMES}; every {CYCLE:.3f}s ({CYCLE/BAR_SEC:.0f} bars @ {BPM:.0f}bpm); "
           f"hold {T_HOLD*CYCLE:.3f}s ({(T_HOLD*CYCLE)/BEAT_SEC:.0f} beats); "
           f"scatter {T_SCATTER*CYCLE:.3f}s; {SECONDS:.3f}s "
-          f"{'silent' if silent else 'with audio'} @ {FPS}fps", flush=True)
+          f"{'silent' if silent else 'with audio'} @ {FPS}fps"
+          f"{'; smooth+lively' if SMOOTH else ''}", flush=True)
 
     if "--test" in sys.argv:
         times = [1.5, 5.5, 9.5, 13.5, 21.5, 29.5, 45.5, 61.5]  # mid-hold of cycles 0..7
