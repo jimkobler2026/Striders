@@ -1,0 +1,467 @@
+================================================================================
+BELOW-TANK STRIDER CAUSTICS — PHOTO SETUP (TEST DAY)
+Sony A7R IV + Godox XPro-S / V1 Pro S + Imaging Edge + Mole
+================================================================================
+Date compiled: 2026-11-23 (expanded how-to)
+Purpose: Capture insect-generated caustics from below on drafting film.
+Today: stills first; then Hi+ sequences and video (Mole); time permitting,
+       dual strobes with red/green gels.
+
+HOW TO USE THIS DOC
+  Sections 1–2 = physical + aim checks.
+  Sections 3–6 = HOW to set each device (button / menu paths).
+  Sections 7–11 = shoot order, Mole, gels, pass/fail, quick card.
+
+
+--------------------------------------------------------------------------------
+1. PHYSICAL SETUP (CHECK BEFORE POWERING ON)
+--------------------------------------------------------------------------------
+
+Camera / view
+  - Sony A7R IV looking vertically UP at the aquarium bottom window.
+  - Distance camera → window: about 35".
+  - Window size: 17" × 17".
+  - Lens: about 40 mm.
+  - Focus: MANUAL only on the drafting film (only plane that must be sharp).
+  - Precise film-to-sensor plane alignment is NOT required for today's test.
+  - Alignment done with a plumb bob (good). Do not trust the V1 modeling
+    lamp for aim — it sits off-axis and will not show the snoot beam path.
+
+Optical screen
+  - Drafting-film "ground glass" taped to the BOTTOM of the window
+    (camera sees the dry side of the film).
+  - Water depth: 5".
+  - Target caustic scale: mostly 1–3 cm.
+    At 40 mm / 35" on the A7R IV that is well sampled (~100–400 px across).
+    Limit is contrast and film blur, not pixels.
+
+Top light (stills — flash)
+  - Godox V1 Pro S on a ceiling boom, pointing DOWN.
+  - Modifier: snoot (tight). Zoom head long (105–200 mm) into the snoot.
+  - No bounce card / no diffuser.
+  - AIM NOTE: You cannot miss the film geometrically — the beam that crosses
+    the water surface continues onto the film. "Aim at the surface" means
+    put the HOT CORE of the snoot on the free water surface over the window
+    so the surface acts as the lens. Avoid lighting the film like a lightbox
+    (even flood / bright blank disc with weak filaments).
+  - Aim method: plumb bob for boom/snoot axis → optional floating card or
+    low-power test fires (see Section 2). Skip the built-in modeling lamp.
+
+Trigger / transmitter
+  - Godox XPro-S on the camera hot shoe (floor level).
+  - Stills release: Sony Imaging Edge Mobile (Remote Control).
+  - Hi+ bursts: start from the camera body (or wired release), not the phone.
+
+Light control
+  - Black foamboard from 5 1/2" height to top of tank.
+  - Under-table bay: black cloth + black foamboard.
+  - Room dim. Flash stills = dark-room shoot.
+
+Optional later
+  - Mole spotlight for Hi+ / video (same hard top-light geometry).
+  - Dual Godox strobes ~10" apart with red + green gels.
+
+
+--------------------------------------------------------------------------------
+2. AIM CHECK (PLUMB + TEST FIRE — SKIP BUILT-IN MODELING LAMP)
+--------------------------------------------------------------------------------
+
+The V1 modeling LED is peripheral / off-axis. With a snoot it does not
+trace the real flash beam — ignore it for aiming.
+
+Step 2.1  Plumb bob from boom / snoot axis to center of the 17" window.
+Step 2.2  Optional: float a small white card on the water; center the plumb /
+          snoot axis on the card; remove the card.
+Step 2.3  Optional continuous check: a small LED or flashlight held IN the
+          snoot path (or taped near the flash tube axis) if you want a visible
+          beam — not the stock modeling lamp.
+Step 2.4  Final check: low-power test fires while watching the film from below
+          (or chimping). Good aim → caustic structure over the window area.
+          Bad aim → bright patch off to one side / weak pattern in center.
+Step 2.5  You want pattern on the film, not an even white disc.
+
+
+================================================================================
+3. HOW TO SET THE GODOX XPro-S (TRANSMITTER ON CAMERA)
+================================================================================
+
+Mount
+  Step 3.1  Camera OFF. Slide XPro-S onto the hot shoe; tighten the lock ring.
+  Step 3.2  Power ON the XPro (power switch on the side).
+
+Set channel (must match the V1)
+  Step 3.3  Press the CH button (or open wireless CH on the LCD).
+  Step 3.4  Turn the select dial until the channel number matches the V1
+            (pick any free channel, e.g. 01 — just match both ends).
+  Step 3.5  Press the dial / SET to confirm if your firmware asks for it.
+
+Set wireless ID (must match the V1)
+  Step 3.6  Press and hold MENU (or enter C.Fn from the menu button).
+  Step 3.7  Find Wireless ID / ID setting.
+  Step 3.8  Set the same ID number you will use on the V1 (e.g. 01), or OFF
+            on BOTH if you are not using IDs. Mixed ID/OFF = no fire.
+  Step 3.9  Exit menu back to the main group screen.
+
+Put Group A in Manual and set power
+  Step 3.10 On the main screen, press the A button (Group A) so A is selected.
+  Step 3.11 Press MODE until Group A shows M (Manual), not TTL and not --.
+  Step 3.12 Turn the select dial to set power. For a dark room start:
+              about 1/16 to 1/8
+            (display may show 1/16, 1/8, or a decimal like 5.0 / 6.0 depending
+            on version — use the fraction if shown).
+  Step 3.13 Leave Groups B–E as -- (off) for the single-snoot test.
+
+Test fire
+  Step 3.14 Press the TEST / flash-fire button on the XPro.
+  Step 3.15 Confirm the V1 fires and its ready light returns to ready.
+
+Later: turn a group off without changing power
+  Step 3.16 Select the group → MODE until -- (off). Power setting is remembered.
+
+
+================================================================================
+4. HOW TO SET THE GODOX V1 Pro S (BOOM FLASH)
+================================================================================
+
+Power and radio slave
+  Step 4.1  Install charged battery; power ON.
+  Step 4.2  Put the flash in radio / wireless SLAVE mode (not on-camera TTL
+            as master). On the V1 Pro S: press the wireless button until the
+            radio / antenna icon shows slave / remote (not the optical sensor
+            slave icon).
+  Step 4.3  Set CHANNEL to the same number as the XPro-S.
+  Step 4.4  Set GROUP to A (for the single-snoot test).
+  Step 4.5  Set wireless ID to the same as the XPro (or OFF on both).
+
+Manual power
+  Step 4.6  Press MODE until M (Manual) is shown — not TTL.
+  Step 4.7  Turn the select dial to about 1/16–1/8 to start.
+            You can also change this from the XPro Group A dial; either end
+            works once they are linked. Prefer adjusting from the XPro so you
+            do not climb to the boom for every tweak.
+
+Zoom (beam into snoot)
+  Step 4.8  Press ZOOM.
+  Step 4.9  Dial to a long setting (105 mm, or the longest available) so the
+            beam fills the snoot tightly. Confirm on the LCD.
+  Step 4.10 Exit zoom. Fit / check the snoot; no diffuser, no bounce card.
+
+Modeling lamp
+  Step 4.11 Skip for aiming (off-axis / not useful with snoot). Leave it off.
+
+Ready check
+  Step 4.12 Ready lamp should be lit. After a test fire it may go dark briefly
+            while recycling, then return.
+
+
+================================================================================
+5. HOW TO SET THE SONY A7R IV (STILLS — FLASH)
+================================================================================
+Menu paths below use the A7R IV (ILCE-7RM4) labels. Purple camera icons =
+Camera Settings. Exact page numbers can shift slightly with firmware; use
+the item NAME if the page differs.
+
+5A. Mode, shutter, aperture, ISO (top / dials)
+  Step 5A.1  Mode dial (top left): set to M (Manual Exposure).
+  Step 5A.2  Shutter speed: turn the rear control dial (or the dial you have
+             assigned to shutter) until the viewfinder/LCD shows
+             1/160 or 1/200.
+  Step 5A.3  Aperture: turn the front control dial until it shows F5.6.
+             (If the lens has an aperture ring, set that to A / auto-ring
+             so the body dial controls F, unless you prefer the ring.)
+  Step 5A.4  ISO: press the ISO button on the top right, turn the dial to
+             ISO 100 (or 200). Press the center button / half-press shutter
+             to exit.
+             Avoid ISO AUTO for this test so exposure only moves when you
+             change flash power.
+
+5B. Shutter type — REQUIRED for flash
+  Goal: mechanical or electronic front curtain. NOT full silent/electronic.
+
+  Step 5B.1  MENU → Camera Settings2 (purple camera with /2) → find
+             [Silent Shooting] → set Off.
+  Step 5B.2  Same menu area → [e-Front Curtain Shutter]:
+               On  = electronic front curtain (OK with flash at 1/160–1/200)
+               Off = full mechanical shutter (also OK)
+             Either On or Off is fine today; Silent Shooting must stay Off.
+  Step 5B.3  Confirm: when you shoot, you should hear/feel a shutter action;
+             if it is fully silent, Silent Shooting is still On — fix that.
+
+5C. Focus — manual on the film
+  Step 5C.1  Focus-mode dial / switch on the body (front): set to MF.
+             Or MENU → Focus Mode → Manual Focus.
+  Step 5C.2  MENU → Focus Magnifier / MF Assist → On (so turning the focus
+             ring punches in).
+  Step 5C.3  Optional: MENU → Peaking Setting → On, peaking level Mid,
+             color of your choice — helps see film grain/texture.
+  Step 5C.4  With live view, magnify (Focus Magnifier button or assigned
+             button), turn the focus ring until drafting-film texture is
+             sharp, then exit magnifier. Leave in MF for the session.
+
+5D. White balance — lock Flash / ~5600 K
+  Step 5D.1  Press Fn (or MENU → White Balance).
+  Step 5D.2  Choose Flash, or choose Color Temp. / Filter and set about
+             5500–5600 K.
+  Step 5D.3  Do not leave WB on Auto. Confirm the WB icon on the display
+             stays put.
+
+5E. Drive — single frame
+  Step 5E.1  Press the drive-mode button (left of the LCD, stacked with
+             focus-mode on many bodies) or MENU → Drive Mode.
+  Step 5E.2  Select Single Shooting (one frame icon).
+
+5F. File format — RAW
+  Step 5F.1  MENU → Camera Settings1 → [File Format] → RAW
+             (or RAW & JPEG if you want phone-friendly previews).
+  Step 5F.2  If RAW & JPEG: [JPEG Quality] Extra fine is fine for review.
+
+5G. SteadyShot — off on a locked stand
+  Step 5G.1  MENU → Camera Settings2 → [SteadyShot] → Off
+             (when the camera is firmly locked looking up).
+  Step 5G.2  If you later handhold or the head is wobbly, turn SteadyShot On.
+
+5H. Useful display for chimping exposure
+  Step 5H.1  Press DISP until you see histogram (and/or zebras if you use them).
+  Step 5H.2  Optional zebras: MENU → Zebra Setting → On, level ~100+
+             (or 95–100) so clipped caustic nodes show stripes.
+
+5I. Confirm stills-flash checklist on the camera body
+  [ ] Mode M
+  [ ] 1/160 or 1/200
+  [ ] F5.6
+  [ ] ISO 100–200
+  [ ] Silent Shooting Off
+  [ ] MF, focused on film
+  [ ] WB Flash / ~5600 K
+  [ ] Drive Single
+  [ ] RAW
+  [ ] SteadyShot Off (if locked down)
+
+
+================================================================================
+6. HOW TO SET IMAGING EDGE MOBILE (STILLS RELEASE)
+================================================================================
+
+On the camera (network)
+  Step 6.1  MENU → Network → [Bluetooth Function] → On.
+  Step 6.2  MENU → Network → [Ctrl w/ Smartphone] → On
+            (wording may be "Smartphone Control" / "Remote Ctrl").
+  Step 6.3  If asked to pair: follow on-screen pairing; keep the phone near
+            the camera. Wi-Fi for live view is started by the app after
+            Bluetooth handshake on recent Imaging Edge versions.
+
+On the phone
+  Step 6.4  Open Imaging Edge Mobile (or Imaging Edge Mobile Plus).
+  Step 6.5  Allow Bluetooth / Local Network / Location if the OS asks
+            (needed for Wi-Fi remote on many phones).
+  Step 6.6  Select your A7R IV when it appears → connect.
+  Step 6.7  Open Remote Control / Remote Shooting so you see live view.
+  Step 6.8  Confirm the app shows exposure roughly matching the camera
+            (M, shutter, F, ISO). Some app builds let you change these from
+            the phone; if so, set them to the same targets as Section 5.
+            If the app cannot change a value, change it on the camera body.
+
+Shoot
+  Step 6.9  Tap the shutter button in the app for single stills.
+  Step 6.10 Keep the phone close. If live view drops: reconnect, or shoot
+             from the camera shutter and use the phone only to review
+             transfers if configured.
+
+Do NOT rely on the app for Hi+ timing
+  Step 6.11 For bursts, leave the app; use the camera shutter (Section 8).
+
+
+================================================================================
+7. HOW TO ADJUST FLASH POWER WHILE TESTING (STILLS)
+================================================================================
+
+Dark room + black bay → start low.
+
+Step 7.1  XPro Group A at ~1/16–1/8; take one frame (app or camera).
+Step 7.2  Review on camera LCD, magnified:
+            - Film mid-gray, filaments bright but not pure white blobs → good.
+            - Whole frame dark, weak filaments → raise Group A power one
+              stop on the XPro dial (e.g. 1/16 → 1/8 → 1/4).
+            - Filaments blown / histogram slammed right → lower power.
+Step 7.3  Prefer changing XPro power only. Leave F5.6 and ISO 100–200 fixed
+          until power runs out of range.
+Step 7.4  Ambient check: on the XPro, set Group A to -- (off) OR power the
+          V1 down/off. Shoot one frame. Should be nearly black. If not, fix
+          light leaks before continuing.
+Step 7.5  Re-enable Group A (MODE back to M, same power) and continue.
+
+
+================================================================================
+8. STILLS TEST ORDER (PUTTING IT TOGETHER)
+================================================================================
+
+Step 8.1  Physical + blackout in place; plumb (+ card / test-fire) aim done.
+Step 8.2  XPro + V1 linked (Sections 3–4); test fire OK.
+Step 8.3  Camera set (Section 5); Imaging Edge connected (Section 6).
+Step 8.4  Ambient-black frame (flash group off).
+Step 8.5  Flash on; ride power only (Section 7).
+Step 8.6  Several singles via the app.
+Step 8.7  Magnify: distinct ~1 cm bright lines?
+            YES → stills baseline OK.
+            NO  → tighten snoot / cut spill / try thinner film or flip matte
+                  vs glossy BEFORE changing camera settings.
+
+
+================================================================================
+9. HOW TO SWITCH TO Hi+ + MOLE (CONTINUOUS LIGHT)
+================================================================================
+
+Lighting
+  Step 9.1  Turn Mole on; same boom geometry as the hard top light.
+  Step 9.2  Flash not needed: XPro Group A → -- (off), or power V1 off so it
+            cannot fire into the sequence.
+
+Camera exposure for Hi+ stills
+  Step 9.3  Stay in M.
+  Step 9.4  Dial shutter to 1/250–1/500 (freeze ripple).
+  Step 9.5  Dial aperture to F4–F5.6.
+  Step 9.6  Press ISO; raise as needed until the film looks right on the LCD
+            (often 400–1600 under a Mole). Recheck histogram.
+
+White balance for Mole
+  Step 9.7  Fn → White Balance.
+            - Tungsten Mole / warm lamp → try Incandescent, or Color Temp
+              ~2800–3200 K.
+            - Daylight-balanced Mole → Daylight / ~5600 K.
+  Step 9.8  Shoot one frame of the film; if the film looks strongly orange or
+            blue, nudge Color Temp until the film is neutral-ish, then LOCK
+            (do not return to Auto).
+
+Drive Hi+
+  Step 9.9  Drive-mode button → Continuous Shooting: Hi+.
+  Step 9.10 Prefocus MF on film; leave MF.
+  Step 9.11 Silent Shooting may be On for Hi+ if the camera engages electronic
+            shutter in that drive mode — that is OK under continuous Mole
+            light (no flash sync needed).
+  Step 9.12 Hold the camera shutter (or wired release) to run the burst.
+            Do not start Hi+ from the phone app.
+
+Back to flash stills later
+  Step 9.13 Drive → Single; shutter 1/160–1/200; Silent Shooting Off;
+            WB back to Flash; re-enable XPro Group A.
+
+
+================================================================================
+10. HOW TO SET VIDEO (MOLE)
+================================================================================
+
+Step 10.1  Mode dial to Movie / S&Q (or Still/Movie switch then Movie mode,
+           depending how your body is set).
+Step 10.2  MENU → movie File Format / Record Setting → pick your usual 4K
+           (e.g. 30p or 24p).
+Step 10.3  Exposure: Manual movie exposure if available.
+             Shutter ≈ 1/(2×frame rate) → 1/60 at 30p, 1/50 at 24p.
+             For sharper caustic flicker try 1/120.
+Step 10.4  Aperture / ISO: match a clean film exposure under the Mole.
+Step 10.5  WB: same locked Mole WB as Section 9.
+Step 10.6  MF on film; record from the camera.
+
+
+================================================================================
+11. HOW TO SET DUAL STROBES + RED/GREEN GELS (OPTIONAL)
+================================================================================
+
+Mount and gel
+  Step 11.1  Two Godox strobes ~10" apart on the boom / stands; aim at the
+             same surface patch over the window.
+  Step 11.2  Zoom both heads long; keep beams hard.
+  Step 11.3  Gel one RED, one GREEN (secure gels so they do not shift).
+
+Radio groups
+  Step 11.4  On strobe 1: Group A, same CH/ID as XPro, mode M.
+  Step 11.5  On strobe 2: Group B, same CH/ID as XPro, mode M.
+  Step 11.6  On XPro: Group A = M, Group B = M; other groups --.
+  Step 11.7  Start each group ~1–2 stops hotter than the clear snoot test
+             (often ~1/4–1/2 after gels).
+
+Balance (important)
+  Step 11.8  XPro: set Group B to --. Fire Group A only; note brightness on film.
+  Step 11.9  Set Group A to --, Group B to M. Fire B only; raise/lower B until
+             similar brightness to A.
+  Step 11.10 Enable both A and B (both M). Fire both.
+
+Camera for gel stills
+  Step 11.11 Same as flash stills: M, 1/160–1/200, F5.6, ISO 100–400, MF, RAW.
+  Step 11.12 WB: Daylight / 5600 K or Flash — LOCKED.
+             Do NOT custom-WB on the colored film (that kills the R/G split).
+  Step 11.13 Judge: distinct red and green filament networks.
+             One color weak → raise that group only.
+             Hot nodes muddy yellow/white → lower both groups together.
+  Step 11.14 Optional: angle one head slightly more off-axis for a bigger shift.
+  Step 11.15 Stills only — skip Hi+/Mole for this test.
+
+
+================================================================================
+12. SUGGESTED OVERALL ORDER FOR THE DAY
+================================================================================
+
+  1) Single clear snoot — stills baseline (Sections 3–8).
+  2) Mole — short Hi+ burst + short video (Sections 9–10).
+  3) Time permitting — dual R/G gel stills (Section 11).
+
+
+================================================================================
+13. PASS / FAIL (TODAY)
+================================================================================
+
+Stills (flash)
+  [ ] Film grain sharp in the center (MF on film).
+  [ ] Flash-off frame essentially black.
+  [ ] Caustic filaments brighter than the film, not blown out.
+  [ ] Distinct ~1 cm structure visible when magnified (not only soft glow).
+
+Hi+ / video (Mole)
+  [ ] Film still sharp; WB locked to Mole.
+  [ ] Burst/video usable (camera-triggered burst).
+
+R/G gel (optional)
+  [ ] Both colors visible and separable in RAW.
+  [ ] Powers balanced; overlap nodes not clipped to mud.
+
+
+================================================================================
+14. QUICK REFERENCE CARD
+================================================================================
+
+STILLS / FLASH
+  Camera: M | 1/160–1/200 | F5.6 | ISO 100–200 | WB Flash locked
+          Silent Shooting Off | MF on film | Drive Single | RAW | IBIS Off
+  XPro:   CH+ID match | Group A = M @ ~1/16–1/8 | B–E = --
+  V1:     Radio slave | Group A | M | zoom long | snoot | skip modeling lamp
+  App:    Imaging Edge Remote for singles
+
+Hi+ / MOLE
+  Camera: M | 1/250–1/500 | F4–F5.6 | ISO 400–1600 | WB Mole locked
+          Drive Hi+ from camera body | MF on film | flash groups --
+
+VIDEO / MOLE
+  Lock exposure/WB | shutter ~1/(2×fps) or 1/120 for sharper flicker
+
+R/G GELS
+  XPro A+B both M | +1–2 stops vs clear | WB 5600 K locked | RAW
+  Balance each group alone, then both
+
+
+================================================================================
+15. NOTES
+================================================================================
+- Only the drafting film must be in focus today.
+- 5" water + 1–3 cm caustic scale → protect contrast with hard light + blackout.
+- Prefer changing flash power over opening the aperture a lot.
+- Plumb bob centers the boom; confirm with floating card and/or low-power
+  test fires. Built-in modeling lamp is off-axis — ignore for aim.
+
+- Catalog / GIF ingest later: see HANDOFF.md, GIF_WORKFLOW.md, README.md.
+
+If a menu name on your body differs slightly, search the camera's MENU for the
+quoted item name (Silent Shooting, e-Front Curtain Shutter, SteadyShot,
+File Format, White Balance, Drive Mode, Ctrl w/ Smartphone).
+
+================================================================================
+END
+================================================================================
