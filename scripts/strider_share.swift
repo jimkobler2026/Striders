@@ -6,9 +6,10 @@ import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
-// Finder-like list for a Dropbox handoff.
-// The list is saved. "Make Dropbox folder" writes a disposable tree of
-// directories and absolute symlinks. Deleting that tree never deletes originals.
+// Finder-like lists for a Dropbox handoff.
+// Each named shortcut folder has its own list. The lists are saved.
+// "Make Dropbox folder" writes a disposable tree of directories and absolute
+// symlinks for the list you are editing. Deleting that tree never deletes originals.
 
 let sharePathsTypeIdentifier = "com.striders.sharepaths"
 let shareMarkerName = ".striders-share.json"
@@ -19,6 +20,7 @@ enum SharePlaces {
     static let caustics = (pictures as NSString).appendingPathComponent("environmental caustics")
     static let animations = "/Users/jim/Development/projects/Striders/animations"
     static let defaultDropbox = (home as NSString).appendingPathComponent("Symfolio")
+    static let sharesRoot = (home as NSString).appendingPathComponent("Symfolio shares")
 
     static let mediaExtensions: Set<String> = [
         "jpg", "jpeg", "png", "gif", "webp", "tif", "tiff", "heic",
@@ -59,6 +61,18 @@ struct SharePlan: Codable, Equatable, Sendable {
             items: []
         )
     }
+}
+
+struct NamedShare: Codable, Equatable, Identifiable, Sendable {
+    var name: String
+    var plan: SharePlan
+    var id: String { plan.id }
+}
+
+struct ShareLibrary: Codable, Equatable, Sendable {
+    var version: Int = 1
+    var activeID: String
+    var shares: [NamedShare]
 }
 
 struct BrowseEntry: Identifiable, Equatable, Sendable {
@@ -314,6 +328,83 @@ enum ShareDisk {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? encoder.encode(plan) else { return }
         try? data.write(to: planURL(), options: .atomic)
+    }
+
+    static func libraryURL() -> URL {
+        planURL().deletingLastPathComponent().appendingPathComponent("share-library.json")
+    }
+
+    /// Loads every shortcut folder. The first launch imports the single list
+    /// from share-plan.json and leaves that file in place.
+    static func loadLibrary() -> ShareLibrary {
+        let url = libraryURL()
+        if FileManager.default.fileExists(atPath: url.path) {
+            if let data = try? Data(contentsOf: url),
+               let decoded = try? JSONDecoder().decode(ShareLibrary.self, from: data),
+               !decoded.shares.isEmpty {
+                var library = decoded
+                if !library.shares.contains(where: { $0.plan.id == library.activeID }) {
+                    library.activeID = library.shares[0].plan.id
+                    saveLibrary(library)
+                }
+                return library
+            }
+            let bad = url.deletingLastPathComponent().appendingPathComponent("share-library.unreadable.json")
+            try? FileManager.default.removeItem(at: bad)
+            try? FileManager.default.copyItem(at: url, to: bad)
+        }
+        let plan = loadPlan()
+        let leaf = SharePaths.displayName(plan.dropboxFolder)
+        let name = leaf.isEmpty ? "Symfolio" : leaf
+        let library = ShareLibrary(version: 1, activeID: plan.id, shares: [NamedShare(name: name, plan: plan)])
+        saveLibrary(library)
+        return library
+    }
+
+    static func saveLibrary(_ library: ShareLibrary) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(library) else { return }
+        try? data.write(to: libraryURL(), options: .atomic)
+    }
+
+    /// A new shortcut folder lives under ~/Symfolio shares, outside any folder
+    /// this app has already filled with shortcuts.
+    static func shortcutFolder(named name: String, taken: [String]) -> String? {
+        let parent = SharePaths.normalize(SharePlaces.sharesRoot)
+        var leaf = name
+        var suffix = 2
+        while suffix < 100 {
+            let candidate = SharePaths.normalize((parent as NSString).appendingPathComponent(leaf))
+            if !SharePaths.isInside(candidate, root: parent) || candidate == parent { return nil }
+            let used = taken.contains {
+                SharePaths.normalize($0).compare(candidate, options: [.caseInsensitive]) == .orderedSame
+            }
+            if !used { return candidate }
+            leaf = "\(name) \(suffix)"
+            suffix += 1
+        }
+        return nil
+    }
+
+    /// Same as shortcutFolder, skipping a path that already holds something else.
+    static func availableShortcutFolder(named name: String, taken: [String]) -> String? {
+        var taken = taken
+        var tries = 0
+        while tries < 100 {
+            guard let candidate = shortcutFolder(named: name, taken: taken) else { return nil }
+            if shortcutDestinationIsFree(candidate) { return candidate }
+            taken.append(candidate)
+            tries += 1
+        }
+        return nil
+    }
+
+    private static func shortcutDestinationIsFree(_ path: String) -> Bool {
+        var isDir: ObjCBool = false
+        if !FileManager.default.fileExists(atPath: path, isDirectory: &isDir) { return true }
+        if !isDir.boolValue { return false }
+        return isEmptyEnough(path)
     }
 
     static func protected(_ root: String) -> Bool {
@@ -1029,6 +1120,8 @@ enum ShareSelfTest {
             if ShareDisk.protected(SharePlaces.home) == false { return fail("protect home") }
             let code = runDiskChecks(photoA: photoA.path, photoB: photoB.path)
             if code != 0 { return code }
+            let separate = runSeparateFolders(photoA: photoA.path, photoB: photoB.path)
+            if separate != 0 { return separate }
             return runResizeCheck()
         } catch {
             fputs("self-test error: \(error)\n", stderr)
@@ -1118,6 +1211,65 @@ enum ShareSelfTest {
             return 0
         } catch {
             fputs("self-test error: \(error)\n", stderr)
+            return 1
+        }
+    }
+
+    private static func runSeparateFolders(photoA: String, photoB: String) -> Int32 {
+        let fm = FileManager.default
+        let one = URL(fileURLWithPath: SharePlaces.home).appendingPathComponent(".strider-share-one-\(UUID().uuidString)")
+        let two = URL(fileURLWithPath: SharePlaces.home).appendingPathComponent(".strider-share-two-\(UUID().uuidString)")
+        defer {
+            let originals = (photoA as NSString).deletingLastPathComponent
+            let originalID = ShareDisk.identity(originals)
+            for url in [one, two] where url.path.contains(".strider-share-") && ShareDisk.identity(url.path) != originalID {
+                try? fm.removeItem(at: url)
+            }
+        }
+        var first = SharePlan.makeDefault()
+        var second = SharePlan.makeDefault()
+        if first.id == second.id { return fail("share ids match") }
+        first.dropboxFolder = one.path
+        second.dropboxFolder = two.path
+        if PlanEditing.addFolder("A", parent: nil, plan: &first) != nil { return fail("folder A") }
+        if PlanEditing.addFolder("B", parent: nil, plan: &second) != nil { return fail("folder B") }
+        _ = PlanEditing.addFiles([photoA], to: "A", plan: &first)
+        _ = PlanEditing.addFiles([photoB], to: "B", plan: &second)
+        let review = ShareDisk.shortcutFolder(named: "Review", taken: [])
+        let reviewAgain = ShareDisk.shortcutFolder(named: "Review", taken: [review ?? ""])
+        if review?.hasSuffix("/Symfolio shares/Review") != true { return fail("review path \(review ?? "nil")") }
+        if reviewAgain?.hasSuffix("/Symfolio shares/Review 2") != true { return fail("review collision \(reviewAgain ?? "nil")") }
+        if ShareDisk.shortcutFolder(named: "..", taken: []) != nil { return fail("parent escape") }
+        do {
+            _ = try ShareDisk.generate(plan: first)
+            _ = try ShareDisk.generate(plan: second)
+            if ShareDisk.inspect(plan: first) != .current || ShareDisk.inspect(plan: second) != .current {
+                return fail("separate folders not current")
+            }
+            let destA = try fm.destinationOfSymbolicLink(atPath: one.appendingPathComponent("A/Keeper.jpg").path)
+            let destB = try fm.destinationOfSymbolicLink(atPath: two.appendingPathComponent("B/Second.jpg").path)
+            if SharePaths.normalize(destA) != SharePaths.normalize(photoA) { return fail("first target") }
+            if SharePaths.normalize(destB) != SharePaths.normalize(photoB) { return fail("second target") }
+            _ = try ShareDisk.generate(plan: first)
+            if ShareDisk.inspect(plan: second) != .current { return fail("second folder changed") }
+            try ShareDisk.deleteShareFolder(plan: first)
+            if fm.fileExists(atPath: one.path) { return fail("first folder remains") }
+            if !fm.fileExists(atPath: two.appendingPathComponent("B/Second.jpg").path) { return fail("second shortcut removed") }
+            try ShareDisk.deleteShareFolder(plan: second)
+            let library = ShareLibrary(
+                version: 1,
+                activeID: first.id,
+                shares: [NamedShare(name: "One", plan: first), NamedShare(name: "Two", plan: second)]
+            )
+            let data = try JSONEncoder().encode(library)
+            let decoded = try JSONDecoder().decode(ShareLibrary.self, from: data)
+            if decoded.shares.count != 2 || decoded.activeID != first.id || decoded.shares[1].name != "Two" {
+                return fail("library round trip")
+            }
+            fputs("separate folders ok\n", stderr)
+            return 0
+        } catch {
+            fputs("separate folders error: \(error)\n", stderr)
             return 1
         }
     }
@@ -1355,6 +1507,7 @@ final class Thumbnails: ObservableObject {
 
 @MainActor
 final class ShareStore: ObservableObject {
+    @Published var library: ShareLibrary
     @Published var plan: SharePlan
     @Published var entries: [BrowseEntry] = []
     @Published var selectedPictures: Set<String> = []
@@ -1366,9 +1519,11 @@ final class ShareStore: ObservableObject {
     @Published var confirmDeleteFolder: String?
     @Published var confirmTakeOutFolder: String?
     @Published var confirmDeleteShare = false
+    @Published var confirmRemoveShare = false
     @Published var confirmUpload = false
     @Published var filter = ""
     @Published var newFolderName = ""
+    @Published var newShareName = ""
     @Published var uploadOutput = ""
     @Published var uploadRunning = false
     @Published var uploadExpanded = true
@@ -1383,9 +1538,13 @@ final class ShareStore: ObservableObject {
 
     init() {
         showIcons = UserDefaults.standard.object(forKey: "StriderShare.showIcons") as? Bool ?? true
-        plan = ShareDisk.loadPlan()
+        let loaded = ShareDisk.loadLibrary()
+        library = loaded
+        plan = loaded.shares.first { $0.plan.id == loaded.activeID }?.plan ?? loaded.shares[0].plan
         if !FileManager.default.fileExists(atPath: plan.browsePath) {
             plan.browsePath = SharePlaces.caustics
+            storeActivePlan()
+            ShareDisk.saveLibrary(library)
         }
         destinationFolder = plan.folders.first
         refreshBrowse()
@@ -1398,8 +1557,98 @@ final class ShareStore: ObservableObject {
     }
 
     func persist() {
-        ShareDisk.savePlan(plan)
+        storeActivePlan()
+        ShareDisk.saveLibrary(library)
         refreshFolderState()
+    }
+
+    var activeShareName: String {
+        library.shares.first { $0.plan.id == plan.id }?.name ?? "Symfolio"
+    }
+
+    func selectShare(_ id: String) {
+        guard id != plan.id else { return }
+        guard library.shares.contains(where: { $0.plan.id == id }) else { return }
+        storeActivePlan()
+        library.activeID = id
+        guard let next = library.shares.first(where: { $0.plan.id == id }) else { return }
+        show(next.plan)
+        status = "Editing \(activeShareName)."
+        ShareDisk.saveLibrary(library)
+        refreshFolderState()
+        refreshBrowse()
+    }
+
+    func createShare() {
+        let name = newShareName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty {
+            errorMessage = "Type a name for the shortcut folder."
+            return
+        }
+        if name.contains("/") || name.contains(":") || name.hasPrefix(".") {
+            errorMessage = "Use a plain name, without slashes."
+            return
+        }
+        if library.shares.contains(where: { $0.name.compare(name, options: [.caseInsensitive]) == .orderedSame }) {
+            errorMessage = "A shortcut folder named \(name) is already in the list."
+            return
+        }
+        let taken = library.shares.map(\.plan.dropboxFolder)
+        guard let folder = ShareDisk.availableShortcutFolder(named: name, taken: taken) else {
+            errorMessage = "That name cannot be used for a folder."
+            return
+        }
+        do {
+            try FileManager.default.createDirectory(atPath: SharePlaces.sharesRoot, withIntermediateDirectories: true)
+        } catch {
+            errorMessage = "Could not create \(SharePlaces.sharesRoot)."
+            return
+        }
+        storeActivePlan()
+        var fresh = SharePlan.makeDefault()
+        fresh.browsePath = plan.browsePath
+        fresh.sortNewest = plan.sortNewest
+        fresh.dropboxFolder = folder
+        fresh.rcloneRemote = "dropbox:\(name)"
+        library.shares.append(NamedShare(name: name, plan: fresh))
+        library.activeID = fresh.id
+        show(fresh)
+        newShareName = ""
+        status = "Started \(name). Its shortcuts will go in \(folder). Add pictures, then click Make Dropbox folder."
+        ShareDisk.saveLibrary(library)
+        refreshFolderState()
+        refreshBrowse()
+    }
+
+    func removeActiveShare() {
+        guard library.shares.count > 1 else { return }
+        let name = activeShareName
+        library.shares.removeAll { $0.plan.id == plan.id }
+        guard let next = library.shares.first else { return }
+        library.activeID = next.plan.id
+        show(next.plan)
+        confirmRemoveShare = false
+        status = "Removed \(name) from the list. Its folder on disk, if you made one, is still there."
+        ShareDisk.saveLibrary(library)
+        refreshFolderState()
+        refreshBrowse()
+    }
+
+    private func storeActivePlan() {
+        guard let index = library.shares.firstIndex(where: { $0.plan.id == plan.id }) else { return }
+        library.shares[index].plan = plan
+    }
+
+    private func show(_ next: SharePlan) {
+        plan = next
+        destinationFolder = plan.folders.first
+        selectedPictures.removeAll()
+        selectionAnchor = nil
+        filter = ""
+        if !FileManager.default.fileExists(atPath: plan.browsePath) {
+            plan.browsePath = SharePlaces.caustics
+            storeActivePlan()
+        }
     }
 
     func refreshBrowse() {
@@ -1757,6 +2006,7 @@ final class ShareStore: ObservableObject {
         confirmDeleteFolder = nil
         confirmTakeOutFolder = nil
         confirmDeleteShare = false
+        confirmRemoveShare = false
         confirmUpload = false
     }
 
@@ -2012,6 +2262,7 @@ struct ContentView: View {
                     || store.confirmDeleteFolder != nil
                     || store.confirmTakeOutFolder != nil
                     || store.confirmDeleteShare
+                    || store.confirmRemoveShare
                     || store.confirmUpload
             },
             set: { shown in
@@ -2026,6 +2277,7 @@ struct ContentView: View {
         if store.confirmDeleteFolder != nil { return "Remove this folder from the list?" }
         if store.confirmTakeOutFolder != nil { return takeOutTitle }
         if store.confirmDeleteShare { return "Delete the Dropbox folder?" }
+        if store.confirmRemoveShare { return "Remove this shortcut folder from the list?" }
         if store.confirmUpload { return "Upload to \(store.plan.rcloneRemote)?" }
         return "Symfolio"
     }
@@ -2037,6 +2289,9 @@ struct ContentView: View {
         if store.confirmTakeOutFolder != nil { return takeOutMessage }
         if store.confirmDeleteShare {
             return "This removes only shortcuts in \(store.plan.dropboxFolder). Original pictures stay where they are. If that folder contains a real file, or is a shortcut to your pictures, nothing is deleted. Files already uploaded to Dropbox are also left as they are."
+        }
+        if store.confirmRemoveShare {
+            return "This takes \(store.activeShareName) out of the menu. The folder on disk stays, and the original pictures stay. Click Delete Dropbox folder first if you also want those shortcuts removed."
         }
         if store.confirmUpload {
             return "rclone will copy the real files, following the shortcuts. Your local pictures are not moved."
@@ -2063,6 +2318,9 @@ struct ContentView: View {
             Button("Cancel", role: .cancel) {}
         } else if store.confirmDeleteShare {
             Button("Delete shortcut folder", role: .destructive) { store.deleteDropboxFolder() }
+            Button("Cancel", role: .cancel) {}
+        } else if store.confirmRemoveShare {
+            Button("Remove from list", role: .destructive) { store.removeActiveShare() }
             Button("Cancel", role: .cancel) {}
         } else if store.confirmUpload {
             Button("Upload") { store.upload() }
@@ -2109,7 +2367,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Symfolio")
                     .font(.title2)
-                Text("Drag a file onto a folder as you edit. Make a Dropbox folder of shortcuts whenever you want one. Deleting that folder removes the shortcuts only.")
+                Text("Each shortcut folder has its own list. Make Dropbox folder writes that list as shortcuts. Deleting the folder removes the shortcuts only.")
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -2422,8 +2680,14 @@ struct ContentView: View {
     private var sharePane: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Share folders")
-                    .font(.headline)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Share folders")
+                        .font(.headline)
+                    Text("Inside \(store.activeShareName)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 Spacer()
             }
             .padding(.horizontal, 12)
@@ -2433,6 +2697,7 @@ struct ContentView: View {
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { store.createFolder(subfolder: false) }
                 Button("New folder") { store.createFolder(subfolder: false) }
+                    .help("Adds a folder inside the shortcut folder you are editing")
                 Button("Subfolder") { store.createFolder(subfolder: true) }
                     .disabled(store.destinationFolder == nil || store.newFolderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .help("Creates the new folder inside the selected share folder")
@@ -2459,8 +2724,39 @@ struct ContentView: View {
         .background(Color(nsColor: .controlBackgroundColor))
     }
 
+    private var shareSelection: Binding<String> {
+        Binding(
+            get: { store.plan.id },
+            set: { store.selectShare($0) }
+        )
+    }
+
     private var dropboxBar: some View {
         VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Shortcut folders")
+                    .font(.headline)
+                Picker("Shortcut folder", selection: shareSelection) {
+                    ForEach(store.library.shares) { share in
+                        Text(share.name).tag(share.plan.id)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(maxWidth: 240)
+                TextField("New name", text: $store.newShareName)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 160)
+                    .onSubmit { store.createShare() }
+                Button("New shortcut folder") { store.createShare() }
+                    .disabled(store.newShareName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .help("Starts another list. Its shortcuts go in their own folder and do not change the others.")
+                Spacer()
+                if store.library.shares.count > 1 {
+                    Button("Remove from list") { store.confirmRemoveShare = true }
+                        .help("Takes this shortcut folder out of the menu. The folder on disk stays.")
+                }
+            }
             HStack(spacing: 16) {
                 Toggle("Shrink photos over 5 MB", isOn: Binding(
                     get: { store.shrinkLargePhotos },
@@ -3026,6 +3322,7 @@ private enum HelpText {
                 "On the right, type a name and click New folder.",
                 "On the left, find the pictures and drag the ones you want onto that folder.",
                 "Edit as you go. Saving over the same file keeps it on the list. Save As makes a new file, so add that new file if you want it shared.",
+                "Type a name and click New shortcut folder when you want another list, with its own shortcuts.",
                 "Click Make Dropbox folder when you want a folder of shortcuts.",
                 "Open Upload with rclone, sign in to Dropbox once, try Dry run, then click Upload.",
                 "Or click Copy full files if you want real files in a folder on this Mac.",
@@ -3050,7 +3347,7 @@ private enum HelpText {
             .paragraph("Take out removes one picture from the list. Take all out removes every picture listed directly in that share folder, and leaves folders inside it alone. Remove takes that share folder off the list, including folders inside it. In each case the files stay where they are on this Mac."),
         ]),
         HelpSection(title: "Share folders", blocks: [
-            .paragraph("New folder makes a folder at the top of the list. To nest one, click the folder that should contain it, type a name, and click Subfolder. Names are plain words, without slashes."),
+            .paragraph("New folder makes a folder at the top of the current list. To nest one, click the folder that should contain it, type a name, and click Subfolder. Names are plain words, without slashes. The line above the list names the shortcut folder these belong to."),
             .paragraph("These folders exist in the list first. They become real folders inside the shortcut folder only when you click Make Dropbox folder or Update Dropbox folder."),
         ]),
         HelpSection(title: "Editing a picture that is already on the list", blocks: [
@@ -3058,7 +3355,8 @@ private enum HelpText {
             .paragraph("Save As writes a different file. The list still points at the older one until you add the new file. After an edit, click the circular arrow so the preview catches up."),
         ]),
         HelpSection(title: "The shortcut folder", blocks: [
-            .paragraph("Make Dropbox folder writes a folder of shortcuts. A shortcut is a stand-in that points at the original picture. The original stays in Pictures or in Animations. Symfolio writes those shortcuts into the folder shown at the bottom of the window. Choose folder picks a different place."),
+            .paragraph("The menu at the bottom lists every shortcut folder. Each one has its own pictures. Switching the menu switches the list. New shortcut folder starts an empty list and keeps the others as they are. Its shortcuts are written into a folder under Symfolio shares in your home folder. Remove from list takes that name out of the menu and leaves the folder on disk."),
+            .paragraph("Make Dropbox folder writes shortcuts for the list you are editing. A shortcut is a stand-in that points at the original picture. The original stays in Pictures or in Animations. Symfolio writes those shortcuts into the folder shown at the bottom of the window. Choose folder picks a different place. Update changes only that one shortcut folder."),
             .paragraph("The status line tells you whether that folder matches the list. After you add, move, or take out pictures, click Update Dropbox folder so the shortcuts catch up. Show in Finder opens the folder."),
             .paragraph("The Dropbox app on this Mac does not turn those shortcuts into the real pictures. The shortcuts are there so Upload can follow them and send the real files. If you want a folder of real files on this Mac, use Copy full files."),
         ]),
